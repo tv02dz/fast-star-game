@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>باركور 3D - مطاردة الوحش والديناصورات</title>
+    <title>باركور 3D - حركة يمين ويسار</title>
     <style>
         body {
             margin: 0;
@@ -23,13 +23,12 @@
         }
         .badge {
             background: rgba(0, 0, 0, 0.8);
-            color: #ff3366;
+            color: #00ffcc;
             padding: 10px 25px;
             border-radius: 30px;
-            border: 2px solid #ff3366;
+            border: 2px solid #00ffcc;
             font-size: 20px;
             font-weight: bold;
-            text-shadow: 0 0 10px #ff3366;
         }
         #controls-hint {
             position: absolute;
@@ -49,7 +48,6 @@
             font-size: 30px;
             font-weight: bold;
             display: none;
-            text-shadow: 0 0 15px #000;
             z-index: 20;
         }
     </style>
@@ -61,7 +59,7 @@
         <div class="badge">المسافة: <span id="score">0</span> م</div>
     </div>
     <div id="caught-msg">تم القبض عليك من قِبل الوحش!</div>
-    <div id="controls-hint">انقر للقفز وتجنب العوائق والديناصورات</div>
+    <div id="controls-hint">اسحب يميناً ويساراً للتوجيه، انقر للقفز</div>
 
 <script>
     let scene, camera, renderer, road;
@@ -78,6 +76,14 @@
     const originalPlayerY = 1.0;
     let isCaught = false;
 
+    // مسارات الحركة يمين، وسط، يسار
+    const lanes = [-2, 0, 2];
+    let currentLaneIndex = 1; // البدء في الوسط
+    let targetX = 0;
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+
     function init() {
         scene = new THREE.Scene();
         scene.background = new THREE.Color(0x020205);
@@ -92,10 +98,10 @@
         renderer.shadowMap.enabled = true;
         document.body.appendChild(renderer.domElement);
 
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
         scene.add(ambientLight);
 
-        const dirLight = new THREE.DirectionalLight(0xff0055, 0.8);
+        const dirLight = new THREE.DirectionalLight(0x00ffcc, 0.8);
         dirLight.position.set(5, 15, 5);
         scene.add(dirLight);
 
@@ -125,24 +131,68 @@
         playerGroup.position.set(0, originalPlayerY, 0);
         scene.add(playerGroup);
 
-        // بناء الوحش الذي يجري خلف اللاعب
+        // الوحش
         monsterGroup = new THREE.Group();
-        const monsterMat = new THREE.MeshStandardMaterial({ color: 0xaa0000, roughness: 0.3 });
+        const monsterMat = new THREE.MeshStandardMaterial({ color: 0xaa0000 });
         const mHead = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), monsterMat);
         mHead.position.set(0, 1.5, 0);
         const mBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.2, 0.6), monsterMat);
         mBody.position.set(0, 0.8, 0);
-
         monsterGroup.add(mHead);
         monsterGroup.add(mBody);
         monsterGroup.position.set(0, 0.8, 3.5);
         scene.add(monsterGroup);
 
-        window.addEventListener('touchstart', jump);
-        window.addEventListener('mousedown', jump);
-        window.addEventListener('resize', onWindowResize);
+        // أحداث اللمس والتحكم
+        window.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        });
 
+        window.addEventListener('touchend', (e) => {
+            let touchEndX = e.changedTouches[0].clientX;
+            let touchEndY = e.changedTouches[0].clientY;
+            let diffX = touchEndX - touchStartX;
+            let diffY = touchEndY - touchStartY;
+
+            if (Math.abs(diffX) > Math.abs(diffY)) {
+                // حركة سحب يمين أو يسار
+                if (diffX > 40) {
+                    moveRight();
+                } else if (diffX < -40) {
+                    moveLeft();
+                }
+            } else {
+                // سحب للأعلى للقفز
+                if (diffY < -30) {
+                    jump();
+                }
+            }
+        });
+
+        // تحكم لوحة المفاتيح للاختبار
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') moveLeft(); // بالعربي العكس أو حسب الرغبة
+            if (e.key === 'ArrowLeft') moveRight();
+            if (e.key === 'ArrowUp') jump();
+        });
+
+        window.addEventListener('resize', onWindowResize);
         animate();
+    }
+
+    function moveLeft() {
+        if (currentLaneIndex > 0 && !isCaught) {
+            currentLaneIndex--;
+            targetX = lanes[currentLaneIndex];
+        }
+    }
+
+    function moveRight() {
+        if (currentLaneIndex < lanes.length - 1 && !isCaught) {
+            currentLaneIndex++;
+            targetX = lanes[currentLaneIndex];
+        }
     }
 
     function jump() {
@@ -165,32 +215,31 @@
             trees.push(tree);
         }
 
+        // اختيار عشوائي لمسار ظهور العائق
+        let laneX = lanes[Math.floor(Math.random() * lanes.length)];
+
         if (Math.random() > 0.4) {
             const dinoMat = new THREE.MeshStandardMaterial({ color: 0xffaa00 });
             const dinoBody = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.4, 0.6), dinoMat);
-            const wing1 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 1.2), dinoMat);
-            wing1.position.set(0, 0.2, 0);
-            
             const dino = new THREE.Group();
             dino.add(dinoBody);
-            dino.add(wing1);
-            dino.position.set((Math.random() - 0.5) * 4, 3.5 + Math.random() * 1.5, -45);
+            dino.position.set(laneX, 3.5, -45);
             scene.add(dino);
             dinosaurs.push(dino);
         }
 
         const isPit = Math.random() > 0.5;
         if (isPit) {
-            const pit = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+            const pit = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x000000 }));
             pit.rotation.x = -Math.PI / 2;
-            pit.position.set(0, 0.02, -40);
-            pit.userData = { type: 'pit' };
+            pit.position.set(laneX, 0.02, -40);
+            pit.userData = { type: 'pit', lane: laneX };
             scene.add(pit);
             obstacles.push(pit);
         } else {
             const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8), new THREE.MeshStandardMaterial({ color: 0xcc0033 }));
-            rock.position.set(0, 0.5, -40);
-            rock.userData = { type: 'rock' };
+            rock.position.set(laneX, 0.5, -40);
+            rock.userData = { type: 'rock', lane: laneX };
             scene.add(rock);
             obstacles.push(rock);
         }
@@ -205,6 +254,10 @@
             score += 1;
             document.getElementById('score').innerText = Math.floor(score / 10);
 
+            // انزلاق سلس للشخصية نحو المسار المطلوب (يمين ويسار)
+            playerGroup.position.x += (targetX - playerGroup.position.x) * 0.2;
+            monsterGroup.position.x = playerGroup.position.x; // الوحش يتبع نفس مسار اللاعب
+
             if (isJumping) {
                 playerGroup.position.y += jumpVelocity;
                 jumpVelocity -= gravity;
@@ -216,7 +269,7 @@
             }
 
             spawnTimer++;
-            if (spawnTimer > 85) {
+            if (spawnTimer > 80) {
                 spawnEnvironment();
                 spawnTimer = 0;
             }
@@ -232,6 +285,7 @@
             for (let i = dinosaurs.length - 1; i >= 0; i--) {
                 dinosaurs[i].position.z += gameSpeed * 1.2;
                 if (
+                    Math.abs(dinosaurs[i].position.x - playerGroup.position.x) < 0.8 &&
                     dinosaurs[i].position.z > -1.5 && 
                     dinosaurs[i].position.z < 1.5 &&
                     playerGroup.position.y < 2.5
@@ -248,6 +302,7 @@
                 obstacles[i].position.z += gameSpeed;
 
                 if (
+                    Math.abs(obstacles[i].position.x - playerGroup.position.x) < 0.8 &&
                     obstacles[i].position.z > -1.5 && 
                     obstacles[i].position.z < 1.5
                 ) {
@@ -285,8 +340,10 @@
             score = 0;
             gameSpeed = 0.35;
             isCaught = false;
-            playerGroup.position.y = originalPlayerY;
-            monsterGroup.position.z = 3.5;
+            currentLaneIndex = 1;
+            targetX = 0;
+            playerGroup.position.set(0, originalPlayerY, 0);
+            monsterGroup.position.set(0, 0.8, 3.5);
             
             obstacles.forEach(o => scene.remove(o));
             obstacles = [];
