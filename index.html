@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>باركور 3D - الشخصية المخصصة</title>
+    <title>باركور 3D - أهرب يا طاهر</title>
     <style>
         body {
             margin: 0;
@@ -50,16 +50,47 @@
             display: none;
             z-index: 20;
         }
+        #start-prompt {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            color: #fff;
+            cursor: pointer;
+        }
+        #start-btn {
+            background: #00ffcc;
+            color: #000;
+            padding: 15px 40px;
+            font-size: 22px;
+            font-weight: bold;
+            border: none;
+            border-radius: 30px;
+            margin-top: 20px;
+            cursor: pointer;
+        }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
 
+    <div id="start-prompt">
+        <h1>جاهز؟ أهرب يا طاهر!</h1>
+        <button id="start-btn">ابدأ اللعب</button>
+    </div>
+
     <div id="ui">
         <div class="badge">المسافة: <span id="score">0</span> م</div>
     </div>
     <div id="caught-msg">تم القبض عليك من قِبل الوحش!</div>
-    <div id="controls-hint">اسحب يميناً ويساراً للتوجيه، انقر للقفز</div>
+    <div id="controls-hint">اسحب يميناً ويساراً للتوجيه، انقر أو اسحب للأعلى للقفز</div>
 
 <script>
     let scene, camera, renderer, road;
@@ -83,6 +114,70 @@
     let touchStartX = 0;
     let touchStartY = 0;
 
+    let audioCtx = null;
+
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+
+    // دالة لنطق الكلمات عبر المتصفح (Text-to-Speech)
+    function speakTahar() {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); // إيقاف أي كلام سابق لمنع التداخل
+            let utterance = new SpeechSynthesisUtterance("أهرب يا طاهر");
+            utterance.lang = 'ar-SA'; // اللغة العربية
+            utterance.rate = 1.1; // سرعة الكلام
+            utterance.pitch = 1.0;
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    function playSound(type) {
+        if (!audioCtx) return;
+        
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        let now = audioCtx.currentTime;
+
+        if (type === 'jump') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(400, now + 0.15);
+            gainNode.gain.setValueAtTime(0.3, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+            osc.start(now);
+            osc.stop(now + 0.15);
+        } else if (type === 'hit') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(120, now);
+            osc.frequency.linearRampToValueAtTime(40, now + 0.4);
+            gainNode.gain.setValueAtTime(0.5, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+            osc.start(now);
+            osc.stop(now + 0.4);
+        } else if (type === 'move') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.setValueAtTime(330, now + 0.05);
+            gainNode.gain.setValueAtTime(0.1, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
+        }
+    }
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+        initAudio();
+        document.getElementById('start-prompt').style.display = 'none';
+        speakTahar(); // نطق الجملة عند البداية
+        init();
+    });
+
     function init() {
         scene = new THREE.Scene();
         scene.background = new THREE.Color(0x020205);
@@ -104,7 +199,6 @@
         dirLight.position.set(5, 15, 5);
         scene.add(dirLight);
 
-        // الطريق
         const roadGeo = new THREE.PlaneGeometry(8, 200);
         const roadMat = new THREE.MeshStandardMaterial({ color: 0x111118, roughness: 0.9 });
         road = new THREE.Mesh(roadGeo, roadMat);
@@ -112,31 +206,25 @@
         road.position.set(0, 0, -100);
         scene.add(road);
 
-        // بناء الشخصية المخصصة (ملابس بيضاء وشعر وردي بخصلة مميزة)
         playerGroup = new THREE.Group();
         
-        const clothesMat = new THREE.MeshStandardMaterial({ color: 0xffffff }); // قميص أبيض
-        const hairMat = new THREE.MeshStandardMaterial({ color: 0xff99bb });    // شعر وردي
-        const highlightMat = new THREE.MeshStandardMaterial({ color: 0x88cc44 }); // خصلة خضراء مميزة
-        const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd1b3 });    // لون البشرة
+        const clothesMat = new THREE.MeshStandardMaterial({ color: 0xffffff }); 
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0xff99bb });    
+        const highlightMat = new THREE.MeshStandardMaterial({ color: 0x88cc44 }); 
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd1b3 });    
 
-        // الرأس والبشرة
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), skinMat);
         head.position.set(0, 1.2, 0);
 
-        // الشعر الوردي
         const hair = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.25, 0.4), hairMat);
         hair.position.set(0, 1.35, -0.05);
 
-        // الخصلة المميزة
         const highlight = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.15), highlightMat);
         highlight.position.set(0.1, 1.35, 0.18);
 
-        // الجسم (ملابس بيضاء)
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.3), clothesMat);
         body.position.set(0, 0.7, 0);
 
-        // الأرجل
         const legs = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.2), clothesMat);
         legs.position.set(0, 0.2, 0);
 
@@ -149,7 +237,6 @@
         playerGroup.position.set(0, originalPlayerY, 0);
         scene.add(playerGroup);
 
-        // الوحش الملاحق
         monsterGroup = new THREE.Group();
         const monsterMat = new THREE.MeshStandardMaterial({ color: 0xaa0000 });
         const mHead = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), monsterMat);
@@ -161,7 +248,6 @@
         monsterGroup.position.set(0, 0.8, 3.5);
         scene.add(monsterGroup);
 
-        // التحكم باللمس
         window.addEventListener('touchstart', (e) => {
             touchStartX = e.touches[0].clientX;
             touchStartY = e.touches[0].clientY;
@@ -189,6 +275,7 @@
         if (currentLaneIndex > 0 && !isCaught) {
             currentLaneIndex--;
             targetX = lanes[currentLaneIndex];
+            playSound('move');
         }
     }
 
@@ -196,6 +283,7 @@
         if (currentLaneIndex < lanes.length - 1 && !isCaught) {
             currentLaneIndex++;
             targetX = lanes[currentLaneIndex];
+            playSound('move');
         }
     }
 
@@ -203,6 +291,7 @@
         if (!isJumping && !isCaught) {
             jumpVelocity = 0.32;
             isJumping = true;
+            playSound('jump');
         }
     }
 
@@ -253,7 +342,7 @@
     function animate() {
         requestAnimationFrame(animate);
 
-        if (!isCaught) {
+        if (!isCaught && renderer) {
             score += 1;
             document.getElementById('score').innerText = Math.floor(score / 10);
 
@@ -324,17 +413,20 @@
                     obstacles.splice(i, 1);
                 }
             }
-        } else {
+        } else if (isCaught && monsterGroup) {
             if (monsterGroup.position.z > 1.2) {
                 monsterGroup.position.z -= 0.1;
             }
         }
 
-        renderer.render(scene, camera);
+        if (renderer && scene && camera) {
+            renderer.render(scene, camera);
+        }
     }
 
     function triggerMonsterCapture() {
         isCaught = true;
+        playSound('hit');
         document.getElementById('caught-msg').style.display = 'block';
         
         setTimeout(() => {
@@ -353,16 +445,18 @@
             trees = [];
             dinosaurs.forEach(d => scene.remove(d));
             dinosaurs = [];
+
+            speakTahar(); // إعادة نطق الجملة عند إعادة البدء بعد الإمساك بك
         }, 2000);
     }
 
     function onWindowResize() {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
+        if (camera && renderer) {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
     }
-
-    init();
 </script>
 </body>
 </html>
