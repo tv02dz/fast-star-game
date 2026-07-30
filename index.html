@@ -3,221 +3,200 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>باركور 3D حقيقي - موبايل</title>
+    <title>لعبة الباركور مع الطيور</title>
     <style>
         body {
             margin: 0;
             padding: 0;
+            background: #111;
             overflow: hidden;
-            background: #000;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             touch-action: none;
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            background: linear-gradient(to bottom, #0f172a, #1e1b4b);
         }
         #ui {
             position: absolute;
-            top: 20px;
-            left: 0;
+            top: 15px;
             width: 100%;
-            display: flex;
-            justify-content: space-around;
-            z-index: 10;
-            pointer-events: none;
-        }
-        .badge {
-            background: rgba(0, 0, 0, 0.7);
             color: #00ffcc;
-            padding: 8px 20px;
-            border-radius: 20px;
-            border: 1px solid #00ffcc;
-            font-size: 16px;
+            font-size: 20px;
             font-weight: bold;
-        }
-        #start-screen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(5, 5, 10, 0.9);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 20;
-            text-align: center;
-            padding: 20px;
-            color: white;
-        }
-        h1 { color: #00ffcc; font-size: 24px; margin-bottom: 10px; }
-        p { color: #aaa; font-size: 14px; margin-bottom: 25px; }
-        .btn {
-            background: #00ffcc;
-            color: #000;
-            border: none;
-            padding: 15px 40px;
-            font-size: 18px;
-            font-weight: bold;
-            border-radius: 30px;
-            cursor: pointer;
-            box-shadow: 0 0 20px rgba(0,255,204,0.5);
+            pointer-events: none;
+            text-shadow: 0 0 10px rgba(0,255,204,0.5);
         }
     </style>
-    <!-- استدعاء مكتبة Three.js الثلاثية الأبعاد الشهيرة -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
 
-    <div id="ui">
-        <div class="badge">المسافة: <span id="score">0</span> م</div>
-    </div>
-
-    <div id="start-screen">
-        <h1>PUBG 3D Parkour 🏃‍♂️</h1>
-        <p>انقر على الشاشة للقفز فوق الحواجز في بيئة ثلاثية الأبعاد بالكامل!</p>
-        <button class="btn" onclick="startGame()">ابدأ اللعبة الآن</button>
-    </div>
+    <div id="ui">النقاط: <span id="score">0</span></div>
+    <canvas id="gameCanvas"></canvas>
 
 <script>
-    let scene, camera, renderer, player, road;
-    let obstacles = [];
-    let gameStarted = false;
-    let score = 0;
-    let gameSpeed = 0.3;
-    let isJumping = false;
-    let jumpVelocity = 0;
-    const gravity = 0.015;
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
 
-    function init() {
-        // 1. المشهد والبيئة ثلاثية الأبعاد
-        scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x0b0c10);
-        scene.fog = new THREE.Fog(0x0b0c10, 10, 50);
-
-        // 2. الكاميرا (منظور ثلاثي الأبعاد خلف الشخصية)
-        camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.set(0, 4, 7);
-        camera.lookAt(0, 1, 0);
-
-        // 3. المشغل (Renderer)
-        renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        document.body.appendChild(renderer.domElement);
-
-        // 4. الإضاءة
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
-        scene.add(ambientLight);
-
-        const dirLight = new THREE.DirectionalLight(0x00ffcc, 1);
-        dirLight.position.set(5, 10, 5);
-        scene.add(dirLight);
-
-        // 5. طريق الجري (Road)
-        const roadGeo = new THREE.PlaneGeometry(6, 100);
-        const roadMat = new THREE.MeshStandardMaterial({ color: 0x1f2833, roughness: 0.8 });
-        road = new THREE.Mesh(roadGeo, roadMat);
-        road.rotation.x = -Math.PI / 2;
-        road.position.z = -45;
-        scene.add(road);
-
-        // 6. البطل ثلاثي الأبعاد (شخصية باركور مجسمة)
-        const playerGeo = new THREE.BoxGeometry(0.8, 1.6, 0.6);
-        const playerMat = new THREE.MeshStandardMaterial({ color: 0x66fcf1 });
-        player = new THREE.Mesh(playerGeo, playerMat);
-        player.position.set(0, 0.8, 0);
-        scene.add(player);
-
-        // التحكم باللمس للقفز
-        window.addEventListener('touchstart', jump);
-        window.addEventListener('mousedown', jump);
-        window.addEventListener('resize', onWindowResize);
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
     }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let score = 0;
+    let isJumping = false;
+    let gravity = 0.6;
+    
+    let player = {
+        x: 60,
+        y: canvas.height - 150,
+        width: 40,
+        height: 60,
+        dy: 0,
+        jumpPower: -12,
+        grounded: true
+    };
+
+    let obstacles = [];
+    let birds = [];
+    let gameSpeed = 5;
+    let frameCount = 0;
+
+    // التحكم باللمس للقفز
+    window.addEventListener('touchstart', jump);
+    window.addEventListener('mousedown', jump);
 
     function jump() {
-        if (!gameStarted) return;
-        if (!isJumping) {
-            jumpVelocity = 0.28;
-            isJumping = true;
+        if (player.grounded) {
+            player.dy = player.jumpPower;
+            player.grounded = false;
         }
-    }
-
-    function startGame() {
-        document.getElementById('start-screen').style.display = 'none';
-        gameStarted = true;
-        score = 0;
-        gameSpeed = 0.3;
-        obstacles.forEach(obs => scene.remove(obs));
-        obstacles = [];
-        animate();
     }
 
     function spawnObstacle() {
-        const obsGeo = new THREE.BoxGeometry(1, 1, 1);
-        const obsMat = new THREE.MeshStandardMaterial({ color: 0xff0055 });
-        const obstacle = new THREE.Mesh(obsGeo, obsMat);
-        obstacle.position.set(0, 0.5, -30);
-        scene.add(obstacle);
-        obstacles.push(obstacle);
+        let size = 40 + Math.random() * 30;
+        obstacles.push({
+            x: canvas.width,
+            y: canvas.height - 90 - size,
+            width: 30,
+            height: size,
+            color: '#ff0055'
+        });
     }
 
-    let spawnTimer = 0;
+    function spawnBird() {
+        birds.push({
+            x: canvas.width,
+            y: 50 + Math.random() * (canvas.height * 0.3),
+            width: 30,
+            height: 15,
+            speed: 2 + Math.random() * 2
+        });
+    }
 
-    function animate() {
-        if (!gameStarted) return;
+    function update() {
+        frameCount++;
+        score++;
+        document.getElementById("score").innerText = Math.floor(score / 10);
 
-        requestAnimationFrame(animate);
+        // الجاذبية وحركة اللاعب
+        player.dy += gravity;
+        player.y += player.dy;
 
-        score += 1;
-        document.getElementById('score').innerText = Math.floor(score / 10);
-
-        // حركة القفز والجاذبية الفيزيائية
-        if (isJumping) {
-            player.position.y += jumpVelocity;
-            jumpVelocity -= gravity;
-            if (player.position.y <= 0.8) {
-                player.position.y = 0.8;
-                isJumping = false;
-            }
+        let floorY = canvas.height - 90;
+        if (player.y > floorY - player.height) {
+            player.y = floorY - player.height;
+            player.dy = 0;
+            player.grounded = true;
         }
 
-        // توليد العقبات كل فترة
-        spawnTimer++;
-        if (spawnTimer > 70) {
+        // توليد العقبات والطيور
+        if (frameCount % 90 === 0) {
             spawnObstacle();
-            spawnTimer = 0;
+        }
+        if (frameCount % 150 === 0) {
+            spawnBird();
         }
 
-        // تحريك العقبات نحو اللاعب
-        for (let i = obstacles.length - 1; i >= 0; i--) {
-            obstacles[i].position.z += gameSpeed;
+        // تحريك الطيور في السماء
+        for (let i = birds.length - 1; i >= 0; i--) {
+            birds[i].x -= birds[i].speed;
+            if (birds[i].x + birds[i].width < 0) {
+                birds.splice(i, 1);
+            }
+        }
 
-            // فحص الاصطدام بدقة في بيئة 3D
+        // تحريك العقبات وفحص الاصطدام
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+            obstacles[i].x -= gameSpeed;
+
             if (
-                Math.abs(player.position.z - obstacles[i].position.z) < 0.8 &&
-                player.position.y < 1.2
+                player.x < obstacles[i].x + obstacles[i].width &&
+                player.x + player.width > obstacles[i].x &&
+                player.y < obstacles[i].y + obstacles[i].height &&
+                player.y + player.height > obstacles[i].y
             ) {
-                gameStarted = false;
-                document.getElementById('start-screen').style.display = 'flex';
-                document.querySelector('h1').innerText = 'انتهت اللعبة! 💀';
-                document.querySelector('.btn').innerText = 'إعادة المحاولة';
+                score = 0;
+                obstacles = [];
+                gameSpeed = 5;
             }
 
-            // حذف العقبات التي تجاوزت اللاعب
-            if (obstacles[i].position.z > 5) {
-                scene.remove(obstacles[i]);
+            if (obstacles[i].x + obstacles[i].width < 0) {
                 obstacles.splice(i, 1);
             }
         }
 
-        renderer.render(scene, camera);
+        if (frameCount % 500 === 0) {
+            gameSpeed += 0.5;
+        }
     }
 
-    function onWindowResize() {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // رسم الطيور في السماء (على شكل حرف V مقلوب يتحرك)
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 2;
+        for (let bird of birds) {
+            ctx.beginPath();
+            ctx.moveTo(bird.x, bird.y + bird.height);
+            ctx.lineTo(bird.x + bird.width / 2, bird.y);
+            ctx.lineTo(bird.x + bird.width, bird.y + bird.height);
+            ctx.stroke();
+        }
+
+        // رسم الأرضية
+        ctx.fillStyle = "#0f3460";
+        ctx.fillRect(0, canvas.height - 90, canvas.width, 90);
+
+        ctx.fillStyle = "#e94560";
+        ctx.fillRect(0, canvas.height - 90, canvas.width, 5);
+
+        // رسم اللاعب
+        ctx.fillStyle = "#00ffcc";
+        ctx.fillRect(player.x, player.y, player.width, player.height);
+        
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(player.x + 10, player.y - 10, 20, 15);
+
+        // رسم العقبات
+        for (let obs of obstacles) {
+            ctx.fillStyle = obs.color;
+            ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+        }
     }
 
-    init();
+    function loop() {
+        update();
+        draw();
+        requestAnimationFrame(loop);
+    }
+
+    loop();
 </script>
 </body>
 </html>
