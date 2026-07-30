@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>الهروب الأخير - باركور الواقعي</title>
+    <title>ببجي باركور - الواقعية الثورية</title>
     <style>
         * {
             box-sizing: border-box;
@@ -13,7 +13,7 @@
         body {
             margin: 0;
             padding: 0;
-            background: #0b0c10;
+            background: #050508;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             overflow: hidden;
             touch-action: none;
@@ -29,11 +29,11 @@
             width: 100%;
             max-width: 400px;
             height: 82vh;
-            background: #1f2833;
+            background: #111;
             border-radius: 20px;
             overflow: hidden;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.9), 0 0 25px rgba(102, 252, 241, 0.2);
-            border: 2px solid #45a29e;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.9), 0 0 30px rgba(0, 255, 204, 0.25);
+            border: 2px solid #00ffcc;
         }
         canvas {
             display: block;
@@ -50,14 +50,15 @@
             font-size: 16px;
             font-weight: bold;
             pointer-events: none;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            text-shadow: 0 2px 5px rgba(0,0,0,0.9);
             z-index: 5;
         }
         .badge {
-            background: rgba(11, 12, 16, 0.8);
-            padding: 6px 15px;
+            background: rgba(10, 10, 15, 0.85);
+            padding: 6px 16px;
             border-radius: 20px;
-            border: 1px solid #66fcf1;
+            border: 1px solid #00ffcc;
+            color: #00ffcc;
         }
         #start-screen {
             position: absolute;
@@ -65,7 +66,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(11, 12, 16, 0.95);
+            background: rgba(10, 10, 15, 0.95);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -73,30 +74,30 @@
             text-align: center;
             padding: 25px;
             z-index: 10;
-            backdrop-filter: blur(8px);
+            backdrop-filter: blur(10px);
         }
         h1 {
-            color: #66fcf1;
+            color: #00ffcc;
             margin-bottom: 15px;
-            font-size: 24px;
-            text-shadow: 0 0 12px rgba(102, 252, 241, 0.6);
+            font-size: 26px;
+            text-shadow: 0 0 15px rgba(0, 255, 204, 0.6);
         }
         p {
-            color: #c5c6c7;
+            color: #a0a0c0;
             font-size: 13px;
             margin-bottom: 30px;
             line-height: 1.6;
         }
         .btn {
-            background: linear-gradient(135deg, #45a29e, #1f2833);
-            color: #66fcf1;
-            border: 2px solid #66fcf1;
-            padding: 14px 35px;
+            background: linear-gradient(135deg, #00ffcc, #007766);
+            color: #050508;
+            border: none;
+            padding: 15px 40px;
             font-size: 18px;
             font-weight: bold;
             border-radius: 30px;
             cursor: pointer;
-            box-shadow: 0 5px 20px rgba(102, 252, 241, 0.3);
+            box-shadow: 0 5px 25px rgba(0, 255, 204, 0.4);
             transition: 0.2s;
         }
         .btn:active {
@@ -108,8 +109,8 @@
             width: 100%;
             text-align: center;
             font-size: 12px;
-            color: #66fcf1;
-            opacity: 0.8;
+            color: #00ffcc;
+            opacity: 0.85;
             pointer-events: none;
         }
     </style>
@@ -119,16 +120,16 @@
     <div id="game-container">
         <div id="ui-layer">
             <div class="badge">المسافة: <span id="score">0</span> م</div>
-            <div class="badge">المنطقة: <span id="zone">الغابة الخطرة</span></div>
+            <div class="badge">المنطقة: بوتشينكي 🏙️</div>
         </div>
         
         <div id="start-screen">
-            <h1>باركور البقاء 🏃‍♂️🔥</h1>
-            <p>انقر على الشاشة لتقفز فوق الصخور والأشجار وتتجنب هجمات الزومبي في بيئة واقعية تحاكي ألعاب الباركور الحربية!</p>
-            <button class="btn" onclick="startGame()">ابدأ التحدي</button>
+            <h1>PUBG: Parkour Survival 🎮</h1>
+            <p>انقر على الشاشة لتقفز بحركات باركور احترافية وتتجنب العقبات والزومبي المدججين في ساحة المعركة!</p>
+            <button class="btn" onclick="startGame()">نزول الميدان</button>
         </div>
 
-        <div id="controls-hint">اضغط أي مكان في الشاشة للقفز فوق العقبات ⚡</div>
+        <div id="controls-hint">اضغط أي مكان للشاشة للقفز الحر 🏃‍♂️</div>
         <canvas id="gameCanvas"></canvas>
     </div>
 
@@ -145,32 +146,32 @@
 
     let gameStarted = false;
     let score = 0;
-    let gameSpeed = 5.5;
-    let zoneName = "الغابة الخطرة";
+    let gameSpeed = 6;
 
-    // الشخصية الواقعية (تشبه المرجع: جاكيت أسود، قميص أبيض، نظارات، شعر كيرلي)
+    // البطل الواقعي بتصميم جيرسي ببجي / باركور
     let player = {
         x: 60,
-        y: canvas.height - 140,
-        width: 38,
-        height: 65,
+        y: canvas.height - 150,
+        width: 40,
+        height: 70,
         vy: 0,
-        gravity: 0.85,
-        jumpForce: -13.5,
-        isJumping: false
+        gravity: 0.9,
+        jumpForce: -14.5,
+        isJumping: false,
+        runAnim: 0
     };
 
     let obstacles = [];
-    let backgroundLayers = [];
+    let buildings = [];
 
-    for(let i=0; i<12; i++) {
-        backgroundLayers.push({
-            x: Math.random() * canvas.width,
-            y: Math.random() * canvas.height,
-            type: Math.random() > 0.5 ? 'tree' : 'ruin',
-            width: Math.random() * 45 + 25,
-            height: Math.random() * 160 + 70,
-            speed: 1.8
+    // توليد مباني وخلفية مدينة واقعية ثلاثية الأبعاد
+    for(let i=0; i<8; i++) {
+        buildings.push({
+            x: i * 120,
+            y: canvas.height - 280,
+            width: 90,
+            height: 200,
+            speed: 1.2
         });
     }
 
@@ -188,9 +189,9 @@
     function startGame() {
         document.getElementById('start-screen').style.display = 'none';
         score = 0;
-        gameSpeed = 5.5;
+        gameSpeed = 6;
         obstacles = [];
-        player.y = canvas.height - 140;
+        player.y = canvas.height - 150;
         player.vy = 0;
         player.isJumping = false;
         gameStarted = true;
@@ -198,17 +199,17 @@
     }
 
     function spawnObstacle() {
-        let types = ['rock', 'log', 'zombie'];
+        let types = ['crate', 'barrier', 'zombie'];
         let chosenType = types[Math.floor(Math.random() * types.length)];
         
-        let obsWidth = 42;
-        let obsHeight = 45;
-        if (chosenType === 'log') { obsWidth = 60; obsHeight = 32; }
-        if (chosenType === 'zombie') { obsWidth = 40; obsHeight = 60; }
+        let obsWidth = 45;
+        let obsHeight = 50;
+        if (chosenType === 'barrier') { obsWidth = 65; obsHeight = 35; }
+        if (chosenType === 'zombie') { obsWidth = 42; obsHeight = 65; }
 
         obstacles.push({
             x: canvas.width + 50,
-            y: canvas.height - 75 - obsHeight,
+            y: canvas.height - 80 - obsHeight,
             width: obsWidth,
             height: obsHeight,
             type: chosenType
@@ -222,30 +223,25 @@
 
         score += 1;
         document.getElementById('score').innerText = Math.floor(score / 10);
+        player.runAnim += 0.2;
 
-        if (score > 600) {
-            zoneName = "المدينة المهجورة 🏙️";
-            document.getElementById('zone').innerText = zoneName;
-            gameSpeed = 7;
-        }
-        if (score > 1400) {
-            zoneName = "منطقة الزومبي المميتة ☣️";
-            document.getElementById('zone').innerText = zoneName;
-            gameSpeed = 8.5;
-        }
+        // زيادة السرعة تدريجياً
+        if (score > 500) gameSpeed = 7.5;
+        if (score > 1200) gameSpeed = 9;
 
-        backgroundLayers.forEach(bg => {
-            bg.x -= bg.speed;
-            if (bg.x + bg.width < 0) {
-                bg.x = canvas.width + 50;
-                bg.y = Math.random() * (canvas.height - 200);
+        // حركة المباني في الخلفية لإعطاء عمق 3D
+        buildings.forEach(b => {
+            b.x -= b.speed;
+            if (b.x + b.width < 0) {
+                b.x = canvas.width + 50;
             }
         });
 
+        // حركة اللاعب والجاذبية
         player.vy += player.gravity;
         player.y += player.vy;
 
-        let groundLevel = canvas.height - 75 - player.height;
+        let groundLevel = canvas.height - 80 - player.height;
         if (player.y > groundLevel) {
             player.y = groundLevel;
             player.vy = 0;
@@ -253,7 +249,7 @@
         }
 
         spawnTimer++;
-        if (spawnTimer > Math.max(55, 105 - gameSpeed * 5)) {
+        if (spawnTimer > Math.max(50, 100 - gameSpeed * 4)) {
             spawnObstacle();
             spawnTimer = 0;
         }
@@ -261,6 +257,7 @@
         for (let i = obstacles.length - 1; i >= 0; i--) {
             obstacles[i].x -= gameSpeed;
 
+            // اصطدام دقيق
             if (
                 player.x < obstacles[i].x + obstacles[i].width - 12 &&
                 player.x + player.width - 12 > obstacles[i].x &&
@@ -269,8 +266,8 @@
             ) {
                 gameStarted = false;
                 document.getElementById('start-screen').style.display = 'flex';
-                document.querySelector('#start-screen h1').innerText = 'انتهت المحاولة! 💥';
-                document.querySelector('.btn').innerText = 'إعادة اللعب';
+                document.querySelector('#start-screen h1').innerText = 'تم القضاء عليك! 💀';
+                document.querySelector('.btn').innerText = 'إعادة النزول';
             }
 
             if (obstacles[i].x + obstacles[i].width < 0) {
@@ -282,115 +279,98 @@
     function draw() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // خلفية ديناميكية متدرجة
+        // 1. السماء مع تأثير الإضاءة الواقعية (Night / Sunset)
         let gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        if (zoneName.includes("الغابة")) {
-            gradient.addColorStop(0, '#0b131f');
-            gradient.addColorStop(1, '#1c2d37');
-        } else if (zoneName.includes("المدينة")) {
-            gradient.addColorStop(0, '#13151f');
-            gradient.addColorStop(1, '#2d3248');
-        } else {
-            gradient.addColorStop(0, '#260808');
-            gradient.addColorStop(1, '#421111');
-        }
+        gradient.addColorStop(0, '#0a0a16');
+        gradient.addColorStop(1, '#1a1c2e');
         ctx.fillStyle = gradient;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // عناصر الخلفية (أشجار ومباني)
-        backgroundLayers.forEach(bg => {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-            if (bg.type === 'tree') {
-                ctx.fillRect(bg.x + 18, bg.y, 8, bg.height);
-                ctx.beginPath();
-                ctx.arc(bg.x + 22, bg.y, 22, 0, Math.PI * 2);
-                ctx.fill();
-            } else {
-                ctx.fillRect(bg.x, bg.y, bg.width, bg.height);
-            }
+        // 2. رسم مباني المدينة في الخلفية (تأثير ثلاثي الأبعاد)
+        buildings.forEach(b => {
+            ctx.fillStyle = '#141622';
+            ctx.fillRect(b.x, b.y, b.width, b.height);
+            // إضاءة النوافذ الواقعية
+            ctx.fillStyle = 'rgba(0, 255, 204, 0.15)';
+            ctx.fillRect(b.x + 15, b.y + 20, 15, 25);
+            ctx.fillRect(b.x + 45, b.y + 60, 15, 25);
+            ctx.fillRect(b.x + 15, b.y + 110, 15, 25);
         });
 
-        // الأرضية
-        ctx.fillStyle = '#0f1015';
-        ctx.fillRect(0, canvas.height - 75, canvas.width, 75);
-        ctx.fillStyle = '#66fcf1';
-        ctx.fillRect(0, canvas.height - 75, canvas.width, 3);
+        // 3. الأرضية الواقعية الميدانية
+        ctx.fillStyle = '#0b0c10';
+        ctx.fillRect(0, canvas.height - 80, canvas.width, 80);
+        ctx.fillStyle = '#00ffcc';
+        ctx.fillRect(0, canvas.height - 80, canvas.width, 3);
 
-        // رسم الشخصية الواقعية (تشبه الشخصية المرجعية بدقة)
+        // 4. رسم شخصية الباركور الواقعية (ستايل ببجي: جاكيت أسود، نظارات، شعر كيرلي أنيق مع تفاصيل سلاح وسروال تكتيكي)
         ctx.save();
         ctx.translate(player.x, player.y);
         
-        // الجاكيت الأسود
-        ctx.fillStyle = '#111113';
-        ctx.fillRect(6, 18, 26, 32);
-
-        // القميص الأبيض الداخلي الظاهر في الصدر
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(13, 20, 12, 16);
-
-        // الرأس والشعر الكيرلي المميز
-        ctx.fillStyle = '#d4a373'; // لون البشرة
-        ctx.fillRect(13, 4, 12, 14);
+        // الجاكيت الأسود التكتيكي
+        ctx.fillStyle = '#1c1e24';
+        ctx.fillRect(4, 18, 32, 34);
         
-        // النظارات الطبية الرقيقة
-        ctx.strokeStyle = '#c5c6c7';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(13, 8, 5, 4);
-        ctx.strokeRect(19, 8, 5, 4);
+        // قميص أبيض وشعار وسط الجاكيت
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(14, 21, 12, 18);
 
-        // الشعر الكيرلي الأسود الكثيف للأعلى
+        // الرأس والبشرة والشعر الكيرلي المميز
+        ctx.fillStyle = '#d4a373';
+        ctx.fillRect(14, 4, 13, 14);
+
+        // نظارات سوداء أنيقة
+        ctx.fillStyle = '#000';
+        ctx.fillRect(15, 8, 11, 4);
+
+        // الشعر الكيرلي الكثيف
         ctx.fillStyle = '#111';
         ctx.beginPath();
-        ctx.arc(19, 3, 9, 0, Math.PI * 2);
+        ctx.arc(20, 3, 9.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // الأرجل (البنطال الأسود وحركة الجري)
-        ctx.fillStyle = '#1a1a1e';
+        // الأرجل مع حركة ركض واقعية
+        ctx.fillStyle = '#22252a';
         if (player.isJumping) {
-            ctx.fillRect(8, 50, 9, 15);
-            ctx.fillRect(21, 50, 9, 15);
+            ctx.fillRect(6, 52, 11, 18);
+            ctx.fillRect(23, 52, 11, 18);
         } else {
-            let legOffset = Math.sin(Date.now() / 55) * 9;
-            ctx.fillRect(8, 50, 8, 15 + legOffset);
-            ctx.fillRect(22, 50, 8, 15 - legOffset);
+            let legOffset = Math.sin(player.runAnim) * 10;
+            ctx.fillRect(8, 52, 9, 18 + legOffset);
+            ctx.fillRect(23, 52, 9, 18 - legOffset);
         }
 
         ctx.restore();
 
-        // رسم العقبات (صخور، أخشاب، وزومبي مرعب)
+        // 5. رسم العقبات والصناديق والزومبي
         obstacles.forEach(obs => {
             ctx.save();
             ctx.translate(obs.x, obs.y);
 
-            if (obs.type === 'rock') {
+            if (obs.type === 'crate') {
+                // صندوق إمدادات تكتيكي (AirDrop style)
+                ctx.fillStyle = '#1f2833';
+                ctx.fillRect(0, 10, obs.width, obs.height - 10);
+                ctx.fillStyle = '#00ffcc';
+                ctx.fillRect(0, 10, obs.width, 6);
+            } else if (obs.type === 'barrier') {
+                // حاجز حديدي عسكري
                 ctx.fillStyle = '#4e5d6c';
-                ctx.beginPath();
-                ctx.moveTo(5, obs.height);
-                ctx.lineTo(0, 15);
-                ctx.lineTo(obs.width / 2, 0);
-                ctx.lineTo(obs.width, 10);
-                ctx.lineTo(obs.width - 5, obs.height);
-                ctx.closePath();
-                ctx.fill();
-            } else if (obs.type === 'log') {
-                ctx.fillStyle = '#4a3319';
-                ctx.fillRect(0, 8, obs.width, obs.height - 8);
-                ctx.fillStyle = '#8b5a2b';
-                ctx.beginPath();
-                ctx.ellipse(obs.width / 2, 8, obs.width / 2, 5, 0, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.fillRect(0, 15, obs.width, obs.height - 15);
+                ctx.fillStyle = '#ffcc00';
+                ctx.fillRect(0, 22, obs.width, 5);
             } else if (obs.type === 'zombie') {
-                // زومبي مرعب
-                ctx.fillStyle = '#1b4d3e';
-                ctx.fillRect(6, 16, 28, 34);
-                ctx.fillStyle = '#a3c1ad';
+                // زومبي حربي
+                ctx.fillStyle = '#19382b';
+                ctx.fillRect(5, 15, 32, 45);
+                ctx.fillStyle = '#81c784';
                 ctx.beginPath();
-                ctx.arc(20, 8, 8, 0, Math.PI * 2);
+                ctx.arc(21, 8, 9, 0, Math.PI * 2);
                 ctx.fill();
-                // عيون حمراء لامعة
-                ctx.fillStyle = '#ff1e00';
-                ctx.fillRect(16, 6, 3, 3);
-                ctx.fillRect(22, 6, 3, 3);
+                // عيون حمراء مخيفة
+                ctx.fillStyle = '#ff0033';
+                ctx.fillRect(16, 6, 4, 4);
+                ctx.fillRect(24, 6, 4, 4);
             }
 
             ctx.restore();
