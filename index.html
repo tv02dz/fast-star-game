@@ -3,62 +3,34 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ببجي باركور - الواقعية الثورية</title>
+    <title>باركور 3D حقيقي - موبايل</title>
     <style>
-        * {
-            box-sizing: border-box;
-            user-select: none;
-            -webkit-user-select: none;
-        }
         body {
             margin: 0;
             padding: 0;
-            background: #050508;
+            overflow: hidden;
+            background: #000;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            overflow: hidden;
             touch-action: none;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            color: white;
         }
-        #game-container {
-            position: relative;
-            width: 100%;
-            max-width: 400px;
-            height: 82vh;
-            background: #111;
-            border-radius: 20px;
-            overflow: hidden;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.9), 0 0 30px rgba(0, 255, 204, 0.25);
-            border: 2px solid #00ffcc;
-        }
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
-        #ui-layer {
+        #ui {
             position: absolute;
-            top: 15px;
+            top: 20px;
             left: 0;
             width: 100%;
             display: flex;
             justify-content: space-around;
-            font-size: 16px;
-            font-weight: bold;
+            z-index: 10;
             pointer-events: none;
-            text-shadow: 0 2px 5px rgba(0,0,0,0.9);
-            z-index: 5;
         }
         .badge {
-            background: rgba(10, 10, 15, 0.85);
-            padding: 6px 16px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #00ffcc;
+            padding: 8px 20px;
             border-radius: 20px;
             border: 1px solid #00ffcc;
-            color: #00ffcc;
+            font-size: 16px;
+            font-weight: bold;
         }
         #start-screen {
             position: absolute;
@@ -66,323 +38,186 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(10, 10, 15, 0.95);
+            background: rgba(5, 5, 10, 0.9);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
+            z-index: 20;
             text-align: center;
-            padding: 25px;
-            z-index: 10;
-            backdrop-filter: blur(10px);
+            padding: 20px;
+            color: white;
         }
-        h1 {
-            color: #00ffcc;
-            margin-bottom: 15px;
-            font-size: 26px;
-            text-shadow: 0 0 15px rgba(0, 255, 204, 0.6);
-        }
-        p {
-            color: #a0a0c0;
-            font-size: 13px;
-            margin-bottom: 30px;
-            line-height: 1.6;
-        }
+        h1 { color: #00ffcc; font-size: 24px; margin-bottom: 10px; }
+        p { color: #aaa; font-size: 14px; margin-bottom: 25px; }
         .btn {
-            background: linear-gradient(135deg, #00ffcc, #007766);
-            color: #050508;
+            background: #00ffcc;
+            color: #000;
             border: none;
             padding: 15px 40px;
             font-size: 18px;
             font-weight: bold;
             border-radius: 30px;
             cursor: pointer;
-            box-shadow: 0 5px 25px rgba(0, 255, 204, 0.4);
-            transition: 0.2s;
-        }
-        .btn:active {
-            transform: scale(0.95);
-        }
-        #controls-hint {
-            position: absolute;
-            bottom: 15px;
-            width: 100%;
-            text-align: center;
-            font-size: 12px;
-            color: #00ffcc;
-            opacity: 0.85;
-            pointer-events: none;
+            box-shadow: 0 0 20px rgba(0,255,204,0.5);
         }
     </style>
+    <!-- استدعاء مكتبة Three.js الثلاثية الأبعاد الشهيرة -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
 
-    <div id="game-container">
-        <div id="ui-layer">
-            <div class="badge">المسافة: <span id="score">0</span> م</div>
-            <div class="badge">المنطقة: بوتشينكي 🏙️</div>
-        </div>
-        
-        <div id="start-screen">
-            <h1>PUBG: Parkour Survival 🎮</h1>
-            <p>انقر على الشاشة لتقفز بحركات باركور احترافية وتتجنب العقبات والزومبي المدججين في ساحة المعركة!</p>
-            <button class="btn" onclick="startGame()">نزول الميدان</button>
-        </div>
+    <div id="ui">
+        <div class="badge">المسافة: <span id="score">0</span> م</div>
+    </div>
 
-        <div id="controls-hint">اضغط أي مكان للشاشة للقفز الحر 🏃‍♂️</div>
-        <canvas id="gameCanvas"></canvas>
+    <div id="start-screen">
+        <h1>PUBG 3D Parkour 🏃‍♂️</h1>
+        <p>انقر على الشاشة للقفز فوق الحواجز في بيئة ثلاثية الأبعاد بالكامل!</p>
+        <button class="btn" onclick="startGame()">ابدأ اللعبة الآن</button>
     </div>
 
 <script>
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-
-    function resizeCanvas() {
-        canvas.width = canvas.parentElement.clientWidth;
-        canvas.height = canvas.parentElement.clientHeight;
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
+    let scene, camera, renderer, player, road;
+    let obstacles = [];
     let gameStarted = false;
     let score = 0;
-    let gameSpeed = 6;
+    let gameSpeed = 0.3;
+    let isJumping = false;
+    let jumpVelocity = 0;
+    const gravity = 0.015;
 
-    // البطل الواقعي بتصميم جيرسي ببجي / باركور
-    let player = {
-        x: 60,
-        y: canvas.height - 150,
-        width: 40,
-        height: 70,
-        vy: 0,
-        gravity: 0.9,
-        jumpForce: -14.5,
-        isJumping: false,
-        runAnim: 0
-    };
+    function init() {
+        // 1. المشهد والبيئة ثلاثية الأبعاد
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b0c10);
+        scene.fog = new THREE.Fog(0x0b0c10, 10, 50);
 
-    let obstacles = [];
-    let buildings = [];
+        // 2. الكاميرا (منظور ثلاثي الأبعاد خلف الشخصية)
+        camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 4, 7);
+        camera.lookAt(0, 1, 0);
 
-    // توليد مباني وخلفية مدينة واقعية ثلاثية الأبعاد
-    for(let i=0; i<8; i++) {
-        buildings.push({
-            x: i * 120,
-            y: canvas.height - 280,
-            width: 90,
-            height: 200,
-            speed: 1.2
-        });
+        // 3. المشغل (Renderer)
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // 4. الإضاءة
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0x00ffcc, 1);
+        dirLight.position.set(5, 10, 5);
+        scene.add(dirLight);
+
+        // 5. طريق الجري (Road)
+        const roadGeo = new THREE.PlaneGeometry(6, 100);
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x1f2833, roughness: 0.8 });
+        road = new THREE.Mesh(roadGeo, roadMat);
+        road.rotation.x = -Math.PI / 2;
+        road.position.z = -45;
+        scene.add(road);
+
+        // 6. البطل ثلاثي الأبعاد (شخصية باركور مجسمة)
+        const playerGeo = new THREE.BoxGeometry(0.8, 1.6, 0.6);
+        const playerMat = new THREE.MeshStandardMaterial({ color: 0x66fcf1 });
+        player = new THREE.Mesh(playerGeo, playerMat);
+        player.position.set(0, 0.8, 0);
+        scene.add(player);
+
+        // التحكم باللمس للقفز
+        window.addEventListener('touchstart', jump);
+        window.addEventListener('mousedown', jump);
+        window.addEventListener('resize', onWindowResize);
     }
-
-    window.addEventListener('touchstart', jump);
-    window.addEventListener('mousedown', jump);
 
     function jump() {
         if (!gameStarted) return;
-        if (!player.isJumping) {
-            player.vy = player.jumpForce;
-            player.isJumping = true;
+        if (!isJumping) {
+            jumpVelocity = 0.28;
+            isJumping = true;
         }
     }
 
     function startGame() {
         document.getElementById('start-screen').style.display = 'none';
-        score = 0;
-        gameSpeed = 6;
-        obstacles = [];
-        player.y = canvas.height - 150;
-        player.vy = 0;
-        player.isJumping = false;
         gameStarted = true;
-        loop();
+        score = 0;
+        gameSpeed = 0.3;
+        obstacles.forEach(obs => scene.remove(obs));
+        obstacles = [];
+        animate();
     }
 
     function spawnObstacle() {
-        let types = ['crate', 'barrier', 'zombie'];
-        let chosenType = types[Math.floor(Math.random() * types.length)];
-        
-        let obsWidth = 45;
-        let obsHeight = 50;
-        if (chosenType === 'barrier') { obsWidth = 65; obsHeight = 35; }
-        if (chosenType === 'zombie') { obsWidth = 42; obsHeight = 65; }
-
-        obstacles.push({
-            x: canvas.width + 50,
-            y: canvas.height - 80 - obsHeight,
-            width: obsWidth,
-            height: obsHeight,
-            type: chosenType
-        });
+        const obsGeo = new THREE.BoxGeometry(1, 1, 1);
+        const obsMat = new THREE.MeshStandardMaterial({ color: 0xff0055 });
+        const obstacle = new THREE.Mesh(obsGeo, obsMat);
+        obstacle.position.set(0, 0.5, -30);
+        scene.add(obstacle);
+        obstacles.push(obstacle);
     }
 
     let spawnTimer = 0;
 
-    function update() {
+    function animate() {
         if (!gameStarted) return;
+
+        requestAnimationFrame(animate);
 
         score += 1;
         document.getElementById('score').innerText = Math.floor(score / 10);
-        player.runAnim += 0.2;
 
-        // زيادة السرعة تدريجياً
-        if (score > 500) gameSpeed = 7.5;
-        if (score > 1200) gameSpeed = 9;
-
-        // حركة المباني في الخلفية لإعطاء عمق 3D
-        buildings.forEach(b => {
-            b.x -= b.speed;
-            if (b.x + b.width < 0) {
-                b.x = canvas.width + 50;
+        // حركة القفز والجاذبية الفيزيائية
+        if (isJumping) {
+            player.position.y += jumpVelocity;
+            jumpVelocity -= gravity;
+            if (player.position.y <= 0.8) {
+                player.position.y = 0.8;
+                isJumping = false;
             }
-        });
-
-        // حركة اللاعب والجاذبية
-        player.vy += player.gravity;
-        player.y += player.vy;
-
-        let groundLevel = canvas.height - 80 - player.height;
-        if (player.y > groundLevel) {
-            player.y = groundLevel;
-            player.vy = 0;
-            player.isJumping = false;
         }
 
+        // توليد العقبات كل فترة
         spawnTimer++;
-        if (spawnTimer > Math.max(50, 100 - gameSpeed * 4)) {
+        if (spawnTimer > 70) {
             spawnObstacle();
             spawnTimer = 0;
         }
 
+        // تحريك العقبات نحو اللاعب
         for (let i = obstacles.length - 1; i >= 0; i--) {
-            obstacles[i].x -= gameSpeed;
+            obstacles[i].position.z += gameSpeed;
 
-            // اصطدام دقيق
+            // فحص الاصطدام بدقة في بيئة 3D
             if (
-                player.x < obstacles[i].x + obstacles[i].width - 12 &&
-                player.x + player.width - 12 > obstacles[i].x &&
-                player.y < obstacles[i].y + obstacles[i].height - 6 &&
-                player.y + player.height - 6 > obstacles[i].y
+                Math.abs(player.position.z - obstacles[i].position.z) < 0.8 &&
+                player.position.y < 1.2
             ) {
                 gameStarted = false;
                 document.getElementById('start-screen').style.display = 'flex';
-                document.querySelector('#start-screen h1').innerText = 'تم القضاء عليك! 💀';
-                document.querySelector('.btn').innerText = 'إعادة النزول';
+                document.querySelector('h1').innerText = 'انتهت اللعبة! 💀';
+                document.querySelector('.btn').innerText = 'إعادة المحاولة';
             }
 
-            if (obstacles[i].x + obstacles[i].width < 0) {
+            // حذف العقبات التي تجاوزت اللاعب
+            if (obstacles[i].position.z > 5) {
+                scene.remove(obstacles[i]);
                 obstacles.splice(i, 1);
             }
         }
+
+        renderer.render(scene, camera);
     }
 
-    function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        // 1. السماء مع تأثير الإضاءة الواقعية (Night / Sunset)
-        let gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        gradient.addColorStop(0, '#0a0a16');
-        gradient.addColorStop(1, '#1a1c2e');
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // 2. رسم مباني المدينة في الخلفية (تأثير ثلاثي الأبعاد)
-        buildings.forEach(b => {
-            ctx.fillStyle = '#141622';
-            ctx.fillRect(b.x, b.y, b.width, b.height);
-            // إضاءة النوافذ الواقعية
-            ctx.fillStyle = 'rgba(0, 255, 204, 0.15)';
-            ctx.fillRect(b.x + 15, b.y + 20, 15, 25);
-            ctx.fillRect(b.x + 45, b.y + 60, 15, 25);
-            ctx.fillRect(b.x + 15, b.y + 110, 15, 25);
-        });
-
-        // 3. الأرضية الواقعية الميدانية
-        ctx.fillStyle = '#0b0c10';
-        ctx.fillRect(0, canvas.height - 80, canvas.width, 80);
-        ctx.fillStyle = '#00ffcc';
-        ctx.fillRect(0, canvas.height - 80, canvas.width, 3);
-
-        // 4. رسم شخصية الباركور الواقعية (ستايل ببجي: جاكيت أسود، نظارات، شعر كيرلي أنيق مع تفاصيل سلاح وسروال تكتيكي)
-        ctx.save();
-        ctx.translate(player.x, player.y);
-        
-        // الجاكيت الأسود التكتيكي
-        ctx.fillStyle = '#1c1e24';
-        ctx.fillRect(4, 18, 32, 34);
-        
-        // قميص أبيض وشعار وسط الجاكيت
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(14, 21, 12, 18);
-
-        // الرأس والبشرة والشعر الكيرلي المميز
-        ctx.fillStyle = '#d4a373';
-        ctx.fillRect(14, 4, 13, 14);
-
-        // نظارات سوداء أنيقة
-        ctx.fillStyle = '#000';
-        ctx.fillRect(15, 8, 11, 4);
-
-        // الشعر الكيرلي الكثيف
-        ctx.fillStyle = '#111';
-        ctx.beginPath();
-        ctx.arc(20, 3, 9.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // الأرجل مع حركة ركض واقعية
-        ctx.fillStyle = '#22252a';
-        if (player.isJumping) {
-            ctx.fillRect(6, 52, 11, 18);
-            ctx.fillRect(23, 52, 11, 18);
-        } else {
-            let legOffset = Math.sin(player.runAnim) * 10;
-            ctx.fillRect(8, 52, 9, 18 + legOffset);
-            ctx.fillRect(23, 52, 9, 18 - legOffset);
-        }
-
-        ctx.restore();
-
-        // 5. رسم العقبات والصناديق والزومبي
-        obstacles.forEach(obs => {
-            ctx.save();
-            ctx.translate(obs.x, obs.y);
-
-            if (obs.type === 'crate') {
-                // صندوق إمدادات تكتيكي (AirDrop style)
-                ctx.fillStyle = '#1f2833';
-                ctx.fillRect(0, 10, obs.width, obs.height - 10);
-                ctx.fillStyle = '#00ffcc';
-                ctx.fillRect(0, 10, obs.width, 6);
-            } else if (obs.type === 'barrier') {
-                // حاجز حديدي عسكري
-                ctx.fillStyle = '#4e5d6c';
-                ctx.fillRect(0, 15, obs.width, obs.height - 15);
-                ctx.fillStyle = '#ffcc00';
-                ctx.fillRect(0, 22, obs.width, 5);
-            } else if (obs.type === 'zombie') {
-                // زومبي حربي
-                ctx.fillStyle = '#19382b';
-                ctx.fillRect(5, 15, 32, 45);
-                ctx.fillStyle = '#81c784';
-                ctx.beginPath();
-                ctx.arc(21, 8, 9, 0, Math.PI * 2);
-                ctx.fill();
-                // عيون حمراء مخيفة
-                ctx.fillStyle = '#ff0033';
-                ctx.fillRect(16, 6, 4, 4);
-                ctx.fillRect(24, 6, 4, 4);
-            }
-
-            ctx.restore();
-        });
+    function onWindowResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
     }
 
-    function loop() {
-        if (!gameStarted) return;
-        update();
-        draw();
-        requestAnimationFrame(loop);
-    }
+    init();
 </script>
 </body>
 </html>
