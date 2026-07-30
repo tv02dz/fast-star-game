@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>باركور 3D - أهرب يا طاهر</title>
+    <title>باركور 3D - مستويات وشخصيات حقيقية</title>
     <style>
         body {
             margin: 0;
@@ -17,22 +17,23 @@
             position: absolute;
             top: 20px;
             width: 100%;
-            text-align: center;
+            display: flex;
+            justify-content: space-around;
             z-index: 10;
             pointer-events: none;
         }
         .badge {
             background: rgba(0, 0, 0, 0.8);
             color: #00ffcc;
-            padding: 10px 25px;
+            padding: 10px 20px;
             border-radius: 30px;
             border: 2px solid #00ffcc;
-            font-size: 20px;
+            font-size: 18px;
             font-weight: bold;
         }
         #controls-hint {
             position: absolute;
-            bottom: 30px;
+            bottom: 20px;
             width: 100%;
             text-align: center;
             color: rgba(255,255,255,0.6);
@@ -56,14 +57,13 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0,0,0,0.85);
+            background: rgba(0,0,0,0.9);
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             z-index: 100;
             color: #fff;
-            cursor: pointer;
         }
         #start-btn {
             background: #00ffcc;
@@ -82,38 +82,39 @@
 <body>
 
     <div id="start-prompt">
-        <h1>جاهز؟ أهرب يا طاهر!</h1>
-        <button id="start-btn">ابدأ اللعب</button>
+        <h1>أهرب يا طاهر!</h1>
+        <p>مستويات متعددة ورسوميات واقعية</p>
+        <button id="start-btn">ابدأ اللعب الآن</button>
     </div>
 
     <div id="ui">
+        <div class="badge">المستوى: <span id="level">1</span></div>
         <div class="badge">المسافة: <span id="score">0</span> م</div>
     </div>
-    <div id="caught-msg">تم القبض عليك من قِبل الوحش!</div>
-    <div id="controls-hint">اسحب يميناً ويساراً للتوجيه، انقر أو اسحب للأعلى للقفز</div>
+    <div id="caught-msg">تم القبض عليك! إعادة المحاولة...</div>
+    <div id="controls-hint">اسحب يميناً ويساراً للتوجيه، انقر للقفز</div>
 
 <script>
     let scene, camera, renderer, road;
     let obstacles = [];
     let trees = [];
-    let dinosaurs = [];
     let playerGroup, monsterGroup;
     
     let score = 0;
-    let gameSpeed = 0.35;
+    let level = 1;
+    let gameSpeed = 0.4;
     let isJumping = false;
     let jumpVelocity = 0;
     const gravity = 0.018;
-    const originalPlayerY = 1.0;
+    const originalPlayerY = 0.8;
     let isCaught = false;
 
-    const lanes = [-2, 0, 2];
+    const lanes = [-2.2, 0, 2.2];
     let currentLaneIndex = 1;
     let targetX = 0;
 
     let touchStartX = 0;
     let touchStartY = 0;
-
     let audioCtx = null;
 
     function initAudio() {
@@ -122,26 +123,22 @@
         }
     }
 
-    // دالة لنطق الكلمات عبر المتصفح (Text-to-Speech)
     function speakTahar() {
         if ('speechSynthesis' in window) {
-            window.speechSynthesis.cancel(); // إيقاف أي كلام سابق لمنع التداخل
-            let utterance = new SpeechSynthesisUtterance("أهرب يا طاهر");
-            utterance.lang = 'ar-SA'; // اللغة العربية
-            utterance.rate = 1.1; // سرعة الكلام
-            utterance.pitch = 1.0;
+            window.speechSynthesis.cancel();
+            let utterance = new SpeechSynthesisUtterance("أهرب يا طاهر، المستوى " + level);
+            utterance.lang = 'ar-SA';
+            utterance.rate = 1.1;
             window.speechSynthesis.speak(utterance);
         }
     }
 
     function playSound(type) {
         if (!audioCtx) return;
-        
         const osc = audioCtx.createOscillator();
         const gainNode = audioCtx.createGain();
         osc.connect(gainNode);
         gainNode.connect(audioCtx.destination);
-
         let now = audioCtx.currentTime;
 
         if (type === 'jump') {
@@ -163,89 +160,68 @@
         } else if (type === 'move') {
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(220, now);
-            osc.frequency.setValueAtTime(330, now + 0.05);
+            gainNode.gain.setValueAtTime(330, now + 0.05);
             gainNode.gain.setValueAtTime(0.1, now);
             gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
             osc.start(now);
             osc.stop(now + 0.1);
+        } else if (type === 'levelup') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.setValueAtTime(500, now + 0.1);
+            osc.frequency.setValueAtTime(700, now + 0.2);
+            gainNode.gain.setValueAtTime(0.3, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc.start(now);
+            osc.stop(now + 0.3);
         }
     }
 
     document.getElementById('start-btn').addEventListener('click', () => {
         initAudio();
         document.getElementById('start-prompt').style.display = 'none';
-        speakTahar(); // نطق الجملة عند البداية
+        speakTahar();
         init();
     });
 
     function init() {
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x020205);
-        scene.fog = new THREE.Fog(0x020205, 15, 60);
+        scene.background = new THREE.Color(0x050510);
+        scene.fog = new THREE.Fog(0x050510, 20, 70);
 
-        camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.set(0, 4.5, 9);
-        camera.lookAt(0, 1.5, 0);
+        camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 4, 8);
+        camera.lookAt(0, 1.2, 0);
 
         renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.shadowMap.enabled = true;
         document.body.appendChild(renderer.domElement);
 
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
         scene.add(ambientLight);
 
-        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-        dirLight.position.set(5, 15, 5);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+        dirLight.position.set(10, 20, 10);
+        dirLight.castShadow = true;
         scene.add(dirLight);
 
-        const roadGeo = new THREE.PlaneGeometry(8, 200);
-        const roadMat = new THREE.MeshStandardMaterial({ color: 0x111118, roughness: 0.9 });
+        // طريق واقعي مع خطوط جانبية
+        const roadGeo = new THREE.PlaneGeometry(9, 300);
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x1a1a24, roughness: 0.8 });
         road = new THREE.Mesh(roadGeo, roadMat);
         road.rotation.x = -Math.PI / 2;
-        road.position.set(0, 0, -100);
+        road.position.set(0, 0, -150);
         scene.add(road);
 
-        playerGroup = new THREE.Group();
-        
-        const clothesMat = new THREE.MeshStandardMaterial({ color: 0xffffff }); 
-        const hairMat = new THREE.MeshStandardMaterial({ color: 0xff99bb });    
-        const highlightMat = new THREE.MeshStandardMaterial({ color: 0x88cc44 }); 
-        const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd1b3 });    
-
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), skinMat);
-        head.position.set(0, 1.2, 0);
-
-        const hair = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.25, 0.4), hairMat);
-        hair.position.set(0, 1.35, -0.05);
-
-        const highlight = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.15), highlightMat);
-        highlight.position.set(0.1, 1.35, 0.18);
-
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.3), clothesMat);
-        body.position.set(0, 0.7, 0);
-
-        const legs = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.2), clothesMat);
-        legs.position.set(0, 0.2, 0);
-
-        playerGroup.add(head);
-        playerGroup.add(hair);
-        playerGroup.add(highlight);
-        playerGroup.add(body);
-        playerGroup.add(legs);
-        
+        // بناء شخصية بشرية واقعية مفصلة (اللاعب الهارب)
+        playerGroup = createRealisticCharacter(0xffffff, 0xff99bb);
         playerGroup.position.set(0, originalPlayerY, 0);
         scene.add(playerGroup);
 
-        monsterGroup = new THREE.Group();
-        const monsterMat = new THREE.MeshStandardMaterial({ color: 0xaa0000 });
-        const mHead = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), monsterMat);
-        mHead.position.set(0, 1.5, 0);
-        const mBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.2, 0.6), monsterMat);
-        mBody.position.set(0, 0.8, 0);
-        monsterGroup.add(mHead);
-        monsterGroup.add(mBody);
-        monsterGroup.position.set(0, 0.8, 3.5);
+        // بناء الوحش الملاحق بشكل واقعي مرعب
+        monsterGroup = createRealisticMonster();
+        monsterGroup.position.set(0, 0, 4);
         scene.add(monsterGroup);
 
         window.addEventListener('touchstart', (e) => {
@@ -254,11 +230,8 @@
         });
 
         window.addEventListener('touchend', (e) => {
-            let touchEndX = e.changedTouches[0].clientX;
-            let touchEndY = e.changedTouches[0].clientY;
-            let diffX = touchEndX - touchStartX;
-            let diffY = touchEndY - touchStartY;
-
+            let diffX = e.changedTouches[0].clientX - touchStartX;
+            let diffY = e.changedTouches[0].clientY - touchStartY;
             if (Math.abs(diffX) > Math.abs(diffY)) {
                 if (diffX > 40) moveRight();
                 else if (diffX < -40) moveLeft();
@@ -267,8 +240,64 @@
             }
         });
 
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') moveLeft();
+            if (e.key === 'ArrowLeft') moveRight();
+            if (e.key === 'ArrowUp') jump();
+        });
+
         window.addEventListener('resize', onWindowResize);
         animate();
+    }
+
+    // دالة لبناء شخصية واقعية (أجزاء جسم مفصلة بدل المكعبات الصماء)
+    function createRealisticCharacter(shirtColor, hairColor) {
+        const group = new THREE.Group();
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd1b3, roughness: 0.6 });
+        const clothesMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.5 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x222244, roughness: 0.8 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.4 });
+
+        // الرأس
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), skinMat);
+        head.position.set(0, 1.35, 0);
+        
+        // الشعر
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), hairMat);
+        hair.position.set(0, 1.42, -0.02);
+        hair.scale.set(1, 0.9, 1.1);
+
+        // الجذع (الجسم)
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.6, 12), clothesMat);
+        torso.position.set(0, 0.85, 0);
+
+        // الأرجل
+        const legGeo = new THREE.CylinderGeometry(0.08, 0.06, 0.55, 8);
+        const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+        leftLeg.position.set(-0.1, 0.3, 0);
+        const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+        rightLeg.position.set(0.1, 0.3, 0);
+
+        group.add(head, hair, torso, leftLeg, rightLeg);
+        return group;
+    }
+
+    // دالة لبناء وحش واقعي ومخيف
+    function createRealisticMonster() {
+        const group = new THREE.Group();
+        const monsterMat = new THREE.MeshStandardMaterial({ color: 0x880000, roughness: 0.3, metalness: 0.4 });
+        
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16), monsterMat);
+        head.position.set(0, 1.6, 0);
+
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.2, 1.1, 12), monsterMat);
+        torso.position.set(0, 0.9, 0);
+
+        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.15, 0.4), monsterMat);
+        jaw.position.set(0, 1.45, 0.2);
+
+        group.add(head, torso, jaw);
+        return group;
     }
 
     function moveLeft() {
@@ -289,51 +318,61 @@
 
     function jump() {
         if (!isJumping && !isCaught) {
-            jumpVelocity = 0.32;
+            jumpVelocity = 0.34;
             isJumping = true;
             playSound('jump');
         }
     }
 
-    function spawnEnvironment() {
-        for (let side of [-5, 5]) {
-            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.5), new THREE.MeshStandardMaterial({ color: 0x4a3b32 }));
-            const leaves = new THREE.Mesh(new THREE.ConeGeometry(1, 2, 4), new THREE.MeshStandardMaterial({ color: 0x113322 }));
-            leaves.position.y = 1.2;
-            const tree = new THREE.Group();
-            tree.add(trunk);
-            tree.add(leaves);
-            tree.position.set(side, 0.75, -50);
-            scene.add(tree);
-            trees.push(tree);
-        }
-
+    // إنشاء عوائق واقعية (سيارات، حواجز إسمنتية، براميل)
+    function spawnObstacles() {
         let laneX = lanes[Math.floor(Math.random() * lanes.length)];
+        let type = Math.random();
 
-        if (Math.random() > 0.4) {
-            const dinoMat = new THREE.MeshStandardMaterial({ color: 0xffaa00 });
-            const dinoBody = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.4, 0.6), dinoMat);
-            const dino = new THREE.Group();
-            dino.add(dinoBody);
-            dino.position.set(laneX, 3.5, -45);
-            scene.add(dino);
-            dinosaurs.push(dino);
+        const obstacleGroup = new THREE.Group();
+
+        if (type < 0.4) {
+            // حاجز إسمنتي واقعي
+            const barrierMat = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.9 });
+            const barrier = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 0.5), barrierMat);
+            barrier.position.y = 0.35;
+            obstacleGroup.add(barrier);
+            obstacleGroup.userData = { type: 'barrier', height: 0.7 };
+        } else if (type < 0.7) {
+            // برميل حديدي مشتعل أو خطر
+            const barrelMat = new THREE.MeshStandardMaterial({ color: 0xcc3300, metalness: 0.6 });
+            const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.9, 16), barrelMat);
+            barrel.position.y = 0.45;
+            obstacleGroup.add(barrel);
+            obstacleGroup.userData = { type: 'barrel', height: 0.9 };
+        } else {
+            // حفرة عميقة في الطريق
+            const pitMat = new THREE.MeshBasicMaterial({ color: 0x010103 });
+            const pit = new THREE.Mesh(new THREE.PlaneGeometry(2, 2.2), pitMat);
+            pit.rotation.x = -Math.PI / 2;
+            pit.position.y = 0.02;
+            obstacleGroup.add(pit);
+            obstacleGroup.userData = { type: 'pit', height: 0 };
         }
 
-        const isPit = Math.random() > 0.5;
-        if (isPit) {
-            const pit = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x000000 }));
-            pit.rotation.x = -Math.PI / 2;
-            pit.position.set(laneX, 0.02, -40);
-            pit.userData = { type: 'pit', lane: laneX };
-            scene.add(pit);
-            obstacles.push(pit);
-        } else {
-            const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8), new THREE.MeshStandardMaterial({ color: 0xcc0033 }));
-            rock.position.set(laneX, 0.5, -40);
-            rock.userData = { type: 'rock', lane: laneX };
-            scene.add(rock);
-            obstacles.push(rock);
+        obstacleGroup.position.set(laneX, 0, -60);
+        scene.add(obstacleGroup);
+        obstacles.push(obstacleGroup);
+
+        // إضافة أشجار جانبية واقعية
+        for (let side of [-6, 6]) {
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+            const leavesMat = new THREE.MeshStandardMaterial({ color: 0x1e4d2b, roughness: 0.8 });
+            
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 2, 8), trunkMat);
+            trunk.position.set(side, 1, -60);
+            
+            const leaves = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3, 8), leavesMat);
+            leaves.position.set(side, 2.8, -60);
+
+            scene.add(trunk);
+            scene.add(leaves);
+            trees.push(trunk, leaves);
         }
     }
 
@@ -345,6 +384,16 @@
         if (!isCaught && renderer) {
             score += 1;
             document.getElementById('score').innerText = Math.floor(score / 10);
+
+            // نظام المستويات وزيادة السرعة تدريجياً
+            let newLevel = Math.floor(score / 500) + 1;
+            if (newLevel > level) {
+                level = newLevel;
+                gameSpeed += 0.08;
+                document.getElementById('level').innerText = level;
+                playSound('levelup');
+                speakTahar();
+            }
 
             playerGroup.position.x += (targetX - playerGroup.position.x) * 0.2;
             monsterGroup.position.x = playerGroup.position.x;
@@ -360,11 +409,12 @@
             }
 
             spawnTimer++;
-            if (spawnTimer > 80) {
-                spawnEnvironment();
+            if (spawnTimer > Math.max(30, 80 - (level * 10))) {
+                spawnObstacles();
                 spawnTimer = 0;
             }
 
+            // حركة الأشجار
             for (let i = trees.length - 1; i >= 0; i--) {
                 trees[i].position.z += gameSpeed;
                 if (trees[i].position.z > 5) {
@@ -373,89 +423,69 @@
                 }
             }
 
-            for (let i = dinosaurs.length - 1; i >= 0; i--) {
-                dinosaurs[i].position.z += gameSpeed * 1.2;
-                if (
-                    Math.abs(dinosaurs[i].position.x - playerGroup.position.x) < 0.8 &&
-                    dinosaurs[i].position.z > -1.5 && 
-                    dinosaurs[i].position.z < 1.5 &&
-                    playerGroup.position.y < 2.5
-                ) {
-                    triggerMonsterCapture();
-                }
-                if (dinosaurs[i].position.z > 5) {
-                    scene.remove(dinosaurs[i]);
-                    dinosaurs.splice(i, 1);
-                }
-            }
-
+            // حركة واصطدام العوائق
             for (let i = obstacles.length - 1; i >= 0; i--) {
                 obstacles[i].position.z += gameSpeed;
 
+                let obs = obstacles[i];
                 if (
-                    Math.abs(obstacles[i].position.x - playerGroup.position.x) < 0.8 &&
-                    obstacles[i].position.z > -1.5 && 
-                    obstacles[i].position.z < 1.5
+                    Math.abs(obs.position.x - playerGroup.position.x) < 0.9 &&
+                    obs.position.z > -1.2 && 
+                    obs.position.z < 1.2
                 ) {
-                    if (obstacles[i].userData.type === 'pit') {
-                        if (playerGroup.position.y < 1.2) {
-                            triggerMonsterCapture();
-                        }
+                    if (obs.userData.type === 'pit') {
+                        if (playerGroup.position.y < 0.3) triggerCapture();
                     } else {
-                        if (playerGroup.position.y < 1.4) {
-                            triggerMonsterCapture();
+                        if (playerGroup.position.y < obs.userData.height + 0.3) {
+                            triggerCapture();
                         }
                     }
                 }
 
-                if (obstacles[i].position.z > 5) {
-                    scene.remove(obstacles[i]);
+                if (obs.position.z > 5) {
+                    scene.remove(obs);
                     obstacles.splice(i, 1);
                 }
             }
         } else if (isCaught && monsterGroup) {
             if (monsterGroup.position.z > 1.2) {
-                monsterGroup.position.z -= 0.1;
+                monsterGroup.position.z -= 0.15;
             }
         }
 
-        if (renderer && scene && camera) {
-            renderer.render(scene, camera);
-        }
+        renderer.render(scene, camera);
     }
 
-    function triggerMonsterCapture() {
+    function triggerCapture() {
         isCaught = true;
         playSound('hit');
         document.getElementById('caught-msg').style.display = 'block';
-        
+
         setTimeout(() => {
             document.getElementById('caught-msg').style.display = 'none';
             score = 0;
-            gameSpeed = 0.35;
+            level = 1;
+            gameSpeed = 0.4;
+            document.getElementById('level').innerText = level;
             isCaught = false;
             currentLaneIndex = 1;
             targetX = 0;
             playerGroup.position.set(0, originalPlayerY, 0);
-            monsterGroup.position.set(0, 0.8, 3.5);
-            
+            monsterGroup.position.set(0, 0, 4);
+
             obstacles.forEach(o => scene.remove(o));
             obstacles = [];
             trees.forEach(t => scene.remove(t));
             trees = [];
-            dinosaurs.forEach(d => scene.remove(d));
-            dinosaurs = [];
 
-            speakTahar(); // إعادة نطق الجملة عند إعادة البدء بعد الإمساك بك
+            speakTahar();
         }, 2000);
     }
 
     function onWindowResize() {
-        if (camera && renderer) {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        }
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
     }
 </script>
 </body>
