@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>باركور 3D - حركة يمين ويسار</title>
+    <title>باركور 3D - الشخصية المخصصة</title>
     <style>
         body {
             margin: 0;
@@ -76,9 +76,8 @@
     const originalPlayerY = 1.0;
     let isCaught = false;
 
-    // مسارات الحركة يمين، وسط، يسار
     const lanes = [-2, 0, 2];
-    let currentLaneIndex = 1; // البدء في الوسط
+    let currentLaneIndex = 1;
     let targetX = 0;
 
     let touchStartX = 0;
@@ -101,7 +100,7 @@
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
         scene.add(ambientLight);
 
-        const dirLight = new THREE.DirectionalLight(0x00ffcc, 0.8);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
         dirLight.position.set(5, 15, 5);
         scene.add(dirLight);
 
@@ -113,25 +112,44 @@
         road.position.set(0, 0, -100);
         scene.add(road);
 
-        // بناء اللاعب
+        // بناء الشخصية المخصصة (ملابس بيضاء وشعر وردي بخصلة مميزة)
         playerGroup = new THREE.Group();
-        const playerMat = new THREE.MeshStandardMaterial({ color: 0x00ffcc });
-        const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+        
+        const clothesMat = new THREE.MeshStandardMaterial({ color: 0xffffff }); // قميص أبيض
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0xff99bb });    // شعر وردي
+        const highlightMat = new THREE.MeshStandardMaterial({ color: 0x88cc44 }); // خصلة خضراء مميزة
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd1b3 });    // لون البشرة
 
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), headMat);
+        // الرأس والبشرة
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), skinMat);
         head.position.set(0, 1.2, 0);
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.3), playerMat);
+
+        // الشعر الوردي
+        const hair = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.25, 0.4), hairMat);
+        hair.position.set(0, 1.35, -0.05);
+
+        // الخصلة المميزة
+        const highlight = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.15), highlightMat);
+        highlight.position.set(0.1, 1.35, 0.18);
+
+        // الجسم (ملابس بيضاء)
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.3), clothesMat);
         body.position.set(0, 0.7, 0);
-        const legs = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.2), playerMat);
+
+        // الأرجل
+        const legs = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.2), clothesMat);
         legs.position.set(0, 0.2, 0);
 
         playerGroup.add(head);
+        playerGroup.add(hair);
+        playerGroup.add(highlight);
         playerGroup.add(body);
         playerGroup.add(legs);
+        
         playerGroup.position.set(0, originalPlayerY, 0);
         scene.add(playerGroup);
 
-        // الوحش
+        // الوحش الملاحق
         monsterGroup = new THREE.Group();
         const monsterMat = new THREE.MeshStandardMaterial({ color: 0xaa0000 });
         const mHead = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), monsterMat);
@@ -143,7 +161,7 @@
         monsterGroup.position.set(0, 0.8, 3.5);
         scene.add(monsterGroup);
 
-        // أحداث اللمس والتحكم
+        // التحكم باللمس
         window.addEventListener('touchstart', (e) => {
             touchStartX = e.touches[0].clientX;
             touchStartY = e.touches[0].clientY;
@@ -156,25 +174,11 @@
             let diffY = touchEndY - touchStartY;
 
             if (Math.abs(diffX) > Math.abs(diffY)) {
-                // حركة سحب يمين أو يسار
-                if (diffX > 40) {
-                    moveRight();
-                } else if (diffX < -40) {
-                    moveLeft();
-                }
+                if (diffX > 40) moveRight();
+                else if (diffX < -40) moveLeft();
             } else {
-                // سحب للأعلى للقفز
-                if (diffY < -30) {
-                    jump();
-                }
+                if (diffY < -30) jump();
             }
-        });
-
-        // تحكم لوحة المفاتيح للاختبار
-        window.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowRight') moveLeft(); // بالعربي العكس أو حسب الرغبة
-            if (e.key === 'ArrowLeft') moveRight();
-            if (e.key === 'ArrowUp') jump();
         });
 
         window.addEventListener('resize', onWindowResize);
@@ -215,7 +219,6 @@
             trees.push(tree);
         }
 
-        // اختيار عشوائي لمسار ظهور العائق
         let laneX = lanes[Math.floor(Math.random() * lanes.length)];
 
         if (Math.random() > 0.4) {
@@ -254,9 +257,8 @@
             score += 1;
             document.getElementById('score').innerText = Math.floor(score / 10);
 
-            // انزلاق سلس للشخصية نحو المسار المطلوب (يمين ويسار)
             playerGroup.position.x += (targetX - playerGroup.position.x) * 0.2;
-            monsterGroup.position.x = playerGroup.position.x; // الوحش يتبع نفس مسار اللاعب
+            monsterGroup.position.x = playerGroup.position.x;
 
             if (isJumping) {
                 playerGroup.position.y += jumpVelocity;
