@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>لعبة النجم السريع</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: #1a1a2e;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            color: white;
+        }
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 80vh;
+            background: #162447;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 2px solid #1f4068;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 15px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            font-size: 20px;
+            font-weight: bold;
+            pointer-events: none;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(22, 36, 71, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+        }
+        h1 {
+            color: #e43f5a;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        p {
+            color: #cbd5e1;
+            font-size: 14px;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+        .btn {
+            background: #e43f5a;
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(228, 63, 90, 0.4);
+            transition: 0.2s;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="ui-layer">
+            <div>النقاط: <span id="score">0</span></div>
+            <div>المستوى: <span id="level">1</span></div>
+        </div>
+        
+        <div id="start-screen">
+            <h1>النجم السريع 🌟</h1>
+            <p>المس الشاشة وحرك إصبعك يميناً ويساراً لتحريك المركبة، اجمع النجوم الذهبية وتجنب الاصطدام بالعقبات الحمراء!</p>
+            <button class="btn" onclick="startGame()">ابدأ اللعب</button>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    let gameStarted = false;
+    let score = 0;
+    let level = 1;
+
+    let player = {
+        x: canvas.width / 2 - 25,
+        y: canvas.height - 90,
+        width: 50,
+        height: 50,
+        color: '#00adb5'
+    };
+
+    let items = [];
+
+    window.addEventListener('touchstart', (e) => {
+        updatePlayerPosition(e.touches[0].clientX);
+    });
+
+    window.addEventListener('touchmove', (e) => {
+        updatePlayerPosition(e.touches[0].clientX);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        updatePlayerPosition(e.clientX);
+    });
+
+    function updatePlayerPosition(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        let relativeX = clientX - rect.left;
+        player.x = relativeX - player.width / 2;
+        
+        if (player.x < 0) player.x = 0;
+        if (player.x > canvas.width - player.width) player.x = canvas.width - player.width;
+    }
+
+    function startGame() {
+        document.getElementById('start-screen').style.display = 'none';
+        score = 0;
+        level = 1;
+        items = [];
+        gameStarted = true;
+        loop();
+    }
+
+    function spawnItem() {
+        let isObstacle = Math.random() < 0.4;
+        items.push({
+            x: Math.random() * (canvas.width - 35),
+            y: -40,
+            size: 35,
+            speed: 3 + level * 0.8,
+            type: isObstacle ? 'obstacle' : 'star'
+        });
+    }
+
+    let spawnTimer = 0;
+
+    function update() {
+        if (!gameStarted) return;
+
+        spawnTimer++;
+        if (spawnTimer > 45 - level * 3) {
+            spawnItem();
+            spawnTimer = 0;
+        }
+
+        for (let i = items.length - 1; i >= 0; i--) {
+            items[i].y += items[i].speed;
+
+            if (
+                player.x < items[i].x + items[i].size &&
+                player.x + player.width > items[i].x &&
+                player.y < items[i].y + items[i].size &&
+                player.y + player.height > items[i].y
+            ) {
+                if (items[i].type === 'star') {
+                    score += 10;
+                    document.getElementById('score').innerText = score;
+                    if (score % 50 === 0) {
+                        level++;
+                        document.getElementById('level').innerText = level;
+                    }
+                } else {
+                    gameStarted = false;
+                    document.getElementById('start-screen').style.display = 'flex';
+                    document.querySelector('#start-screen h1').innerText = 'انتهت اللعبة! 💔';
+                    document.querySelector('.btn').innerText = 'إعادة المحاولة';
+                }
+                items.splice(i, 1);
+                continue;
+            }
+
+            if (items[i] && items[i].y > canvas.height) {
+                items.splice(i, 1);
+            }
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = player.color;
+        ctx.beginPath();
+        if(ctx.roundRect) {
+            ctx.roundRect(player.x, player.y, player.width, player.height, 10);
+        } else {
+            ctx.rect(player.x, player.y, player.width, player.height);
+        }
+        ctx.fill();
+
+        items.forEach(item => {
+            ctx.beginPath();
+            if (item.type === 'star') {
+                ctx.fillStyle = '#f39c12';
+                ctx.arc(item.x + item.size/2, item.y + item.size/2, item.size/2, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = '#e43f5a';
+                if(ctx.roundRect) {
+                    ctx.roundRect(item.x, item.y, item.size, item.size, 8);
+                } else {
+                    ctx.rect(item.x, item.y, item.size, item.size);
+                }
+                ctx.fill();
+            }
+        });
+    }
+
+    function loop() {
+        if (!gameStarted) return;
+        update();
+        draw();
+        requestAnimationFrame(loop);
+    }
+</script>
+</body>
+</html>
